@@ -1,0 +1,1 @@
+ffmpeg -v error -y -r 30 -i f%05d.jpg -i mix.wav -vf "scale=$1:out_color_matrix=bt709:out_range=tv,format=yuv420p" -c:v libx264 -preset $5 -crf $2 -maxrate $6 -bufsize $7 -x264opts colorprim=bt709:transfer=bt709:colormatrix=bt709:fullrange=off -threads 9 -c:a libvo_aacenc -b:a 256k -t 40 -movflags +faststart "$4/trailer/$3"; echo $3 exit $?

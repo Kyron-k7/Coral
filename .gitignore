@@ -1,0 +1,4 @@
+node_modules/
+__pycache__/
+# 151 MB: over GitHub's 100 MB file limit. Attach it to a GitHub Release instead.
+trailer/*-4k.mp4

@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.jpg binary
+*.webp binary
+*.mp4 binary
+js/car-data.js -diff
+js/people-data.js -diff

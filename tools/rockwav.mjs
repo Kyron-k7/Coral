@@ -1,0 +1,3 @@
+import fs from 'fs'; const [,, src, out, k] = process.argv; const { song } = await import('file:///' + src); const t = performance.now(), s = song(+k), ms = performance.now() - t;
+const b = Buffer.alloc(44 + s.len * 4); b.write('RIFF', 0); b.writeUInt32LE(36 + s.len * 4, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(2, 22); b.writeUInt32LE(s.sr, 24); b.writeUInt32LE(s.sr * 4, 28); b.writeUInt16LE(4, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(s.len * 4, 40);
+for (let i = 0; i < s.len; i++) for (const c of [0, 1]) b.writeInt16LE(Math.round(s.out[c][i] * 32000), 44 + i * 4 + c * 2); fs.writeFileSync(out, b); console.log(s.name, (s.len / s.sr).toFixed(1) + ' s', Math.round(ms) + ' ms');

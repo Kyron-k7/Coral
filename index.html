@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Coral</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Yellowtail&display=swap">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0f2a33;color:#fff;font:600 16px/1.35 Barlow,"Segoe UI",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+[hidden]{display:none!important}
+#game,#game canvas{position:fixed;inset:0;display:block;touch-action:none}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none}
+#fade.go{animation:wake 2.6s ease-out}
+@keyframes wake{0%{opacity:1}25%{opacity:.55}38%{opacity:1}100%{opacity:0}}
+.hud{position:fixed;pointer-events:none;opacity:0;transition:opacity .6s;text-shadow:0 1px 3px #000a}
+.on .hud{opacity:1}
+#bars{left:22px;top:18px;display:grid;gap:9px}
+#bars div{display:flex;align-items:center;gap:8px}
+#bars svg{width:22px;height:22px}
+#bars i{display:block;height:11px;background:#0007;box-shadow:0 0 0 1px #0006}
+#bars b{display:block;height:100%}
+#mini{left:20px;bottom:20px;width:300px;height:170px;border-radius:12px;overflow:hidden;box-shadow:0 2px 14px #0007,0 0 0 1px #fff3}
+#map{width:100%;height:100%;display:block;opacity:.9}
+#time{position:absolute;right:12px;top:7px}
+#dist{position:absolute;left:12px;top:7px;color:#b9fff2}
+#spd{left:336px;bottom:22px;font-size:26px;font-weight:700}
+#obj{left:50%;bottom:34px;transform:translateX(-50%);font-size:20px;text-align:center;width:min(560px,44vw)}
+#prompt{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);display:none;align-items:center;gap:10px;background:#0c1517d9;padding:8px 16px 8px 9px;border-radius:9px;pointer-events:none;white-space:nowrap}
+#prompt.on{display:flex}
+kbd{font:700 15px Barlow,sans-serif;background:#f4f1e8;color:#12262b;border-radius:5px;padding:3px 9px}
+#toast{position:fixed;left:50%;top:15%;transform:translate(-50%,-8px);text-align:center;opacity:0;transition:.4s;pointer-events:none;text-shadow:0 2px 10px #000b;width:min(620px,90vw)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast b{display:block;font:400 clamp(32px,5vw,48px)/1.15 Yellowtail,cursive}
+#toast span{font-size:19px}
+#photo{position:fixed;right:28px;top:60px;background:#f6f3ea;padding:12px 12px 14px;color:#24343a;transform:translateX(130%) rotate(9deg);transition:transform .6s cubic-bezier(.2,1.2,.4,1);box-shadow:0 12px 34px #0008;text-align:center;font:400 24px Yellowtail,cursive}
+#photo.on{transform:rotate(3deg)}
+#photo canvas{display:block;width:280px;height:210px;margin-bottom:8px}
+#end{position:fixed;inset:0;display:grid;place-content:center;text-align:center;opacity:0;transition:opacity 1.6s;pointer-events:none;text-shadow:0 3px 20px #0009}
+#end.on{opacity:1}
+#end b{font:400 clamp(56px,10vw,120px)/1 Yellowtail,cursive;color:#ffe9c4}
+#end span{font-size:22px;margin-top:10px}
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:clamp(20px,5vw,64px);background:linear-gradient(8deg,#06222bd9 0,#06222b66 38%,#0000 62%)}
+.on #menu{display:none}
+h1{font:400 clamp(68px,12vw,150px)/.9 Yellowtail,cursive;margin:0 0 14px;color:#fff3dc;text-shadow:0 4px 24px #0006}
+#menu p{margin:0 0 20px;font-size:19px;max-width:32em}
+#play{font:700 21px Barlow,sans-serif;background:#ff6f52;color:#2a0d06;border:0;border-radius:8px;padding:13px 40px;cursor:pointer;min-height:48px}
+#play:hover{background:#ff8a70}
+#play:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#qual{margin-top:16px;font-size:16px}
+#qual select{font:600 16px Barlow,sans-serif;background:#0c2a33;color:#fff;border:1px solid #fff6;border-radius:7px;padding:8px 12px;margin-left:8px;min-height:40px}
+#gpu{font-size:14px;color:#ffe3b8;max-width:38em;margin-top:8px}
+#load{font-size:19px;color:#ffe3b8}
+#keys{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:22px;font-size:15px}
+#credit{font-size:13px;color:#ffffffb8;order:9;margin-top:16px}
+#credit a{color:inherit}
+#stick,#act{display:none}
+.touch.on #stick{display:grid;place-items:center;position:fixed;left:24px;bottom:24px;width:120px;height:120px;border-radius:50%;background:#fff3;touch-action:none}
+#stick span{width:50px;height:50px;border-radius:50%;background:#fffb;pointer-events:none}
+.touch.on #act{display:block;position:fixed;right:26px;bottom:40px;width:80px;height:80px;border-radius:50%;border:0;background:#ff6f52;color:#2a0d06;font:700 17px Barlow,sans-serif;touch-action:none}
+.touch #keys,.touch #prompt kbd{display:none}
+@media(max-width:900px){#obj{bottom:auto;top:84px;font-size:17px;width:90vw}#mini{width:210px;height:119px}#spd{left:244px}}
+.touch #mini{bottom:auto;top:16px;left:auto;right:16px;width:180px;height:102px}
+.touch #spd{left:24px;bottom:156px}
+.touch #obj{top:128px;pointer-events:auto}
+@media(prefers-reduced-motion:reduce){#fade.go{animation:none}#photo,#toast{transition:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="game"></div><div id="fade"></div>
+<div class="hud" id="bars">
+<div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#0008" stroke="#f3a6bd" stroke-width="1.5"/><path d="M12 17.500 6.800 12a3 3 0 0 1 5.200-3.300 3 3 0 0 1 5.200 3.300z" fill="#f3a6bd"/></svg><i style="width:210px"><b style="width:100%;background:#f3a6bd"></b></i></div>
+<div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#0008" stroke="#5fe0bd" stroke-width="1.5"/><path d="M13.500 5 7.500 13H12l-1.500 6 6-8H12z" fill="#5fe0bd"/></svg><i style="width:170px"><b id="b2" style="background:#5fe0bd"></b></i></div>
+</div>
+<div class="hud" id="mini"><canvas id="map" width="300" height="170"></canvas><span id="dist"></span><span id="time"></span></div>
+<div class="hud" id="spd"></div><div class="hud" id="obj"></div>
+<div id="prompt"><kbd>E</kbd><span id="ptext"></span></div>
+<div id="toast" role="status"></div>
+<div id="photo"><canvas id="snap" width="560" height="420"></canvas>Wish you were here</div>
+<div id="end"><b>Perfect day</b><span>Beach day complete</span></div>
+<div id="stick"><span></span></div><button id="act">Use</button>
+<div id="menu"><h1>Coral</h1><p>Take any car and go anywhere: the coast road, the city, the beach and the club. Press J when you feel like a beach day.</p>
+<div id="load" role="status">Loading</div><button id="play" hidden>Play</button>
+<label id="qual">Graphics <select id="quality"><option value="fast">Fast</option><option value="high">High</option><option value="ultra">Ultra 4K</option></select></label><div id="gpu"></div>
+<div id="credit">Supercar simplified and repainted from <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept" target="_blank" rel="noopener">Car Concept</a> by Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. People: Microsoft Rocketbox, MIT. Skies and surfaces: Poly Haven, CC0.</div>
+<div id="keys"><span><kbd>W A S D</kbd> move or drive</span><span><kbd>Mouse</kbd> look</span><span><kbd>E</kbd> get in, interact</span><span><kbd>Shift</kbd> run</span><span><kbd>Space</kbd> jump, handbrake</span><span><kbd>C</kbd> camera</span><span><kbd>H</kbd> horn</span><span><kbd>M</kbd> radio</span><span><kbd>N</kbd> next song</span><span><kbd>T</kbd> time of day</span><span><kbd>J</kbd> beach day</span><span><kbd>R</kbd> reset car</span></div></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

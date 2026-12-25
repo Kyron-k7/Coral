@@ -1,0 +1,2 @@
+import fs from 'fs'; import * as THREE from 'three'; const L = await import('three/addons/loaders/HDRLoader.js').catch(() => import('three/addons/loaders/RGBELoader.js')); const C = L.HDRLoader || L.RGBELoader;
+const [,, f, o] = process.argv, b = fs.readFileSync(f), l = new C(); l.setDataType(THREE.FloatType); const t = l.parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); fs.writeFileSync(o, Buffer.from(t.data.buffer)); console.log(f, t.width, t.height, t.data.length);
