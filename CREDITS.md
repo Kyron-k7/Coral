@@ -17,4 +17,4 @@ Keep this file, `people/LICENSE.txt`, `lib/rapier-LICENSE.txt` and the credit te
 
 The other vehicles, the buildings and the engine and effect sounds were made for this game.
 
-The game's own code has no licence yet. Until the owner adds one, others may not reuse it.
+The game's own code is under the MIT licence, see `LICENSE`. The items in the table above keep their own licences.

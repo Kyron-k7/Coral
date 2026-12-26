@@ -76,3 +76,5 @@ Measured in an automated test drive: about 80 fps on High at 1080p on a laptop w
 ## Credits
 
 See [CREDITS.md](CREDITS.md). The supercar and three of the songs are CC BY 4.0, so their credits must stay with the game.
+
+The game's own code is under the [MIT licence](LICENSE). Downloaded assets keep their own licences.
