@@ -1,0 +1,45 @@
+// Films the in-game part of the trailer frame by frame. The car is driven through the real controls and physics; every frame is the average of
+// sixteen moments, so the blur is real. Open the game with ?ultra, import this, then await film(k) for each shot.
+import * as THREE from 'three';
+import * as W from '/js/world.js';
+import { lerp, clamp, ss } from '/js/util.js';
+const G = window.__game, FPS = 24, SUB = 16, EV = .74; window.G = G; // EV: the bright hour before sunset
+document.getElementById('play').click(); window.__hold = true; document.getElementById('fade')?.remove(); window.requestAnimationFrame = () => 0;
+const cam = G.camera, C = G.C, P = G.P, K = G.key, OUT = document.createElement('canvas'); OUT.width = 1920; OUT.height = 1080; const cx = OUT.getContext('2d');
+const ease = t => t * t * (3 - 2 * t), D = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+let look = null, hide = false, roll = 0; const aim = (x, y, z, tx, ty, tz, fov = 45) => { look = [x, y, z, tx, ty, tz, fov]; };
+const rel = (f, r, u) => { const s = Math.sin(C.yaw), c = Math.cos(C.yaw); return [C.x + s * f - c * r, C.y + u, C.z + c * f + s * r]; };
+const keys = (...k) => { for (const q in K) K[q] = 0; for (const q of k) K[q] = 1; };
+const day = v => { G.Tg.x = -300; G.setT(v); for (let i = 0; i < 30; i++) G.tick(1 / 30, i % 10 === 9); };
+const start = (x, z, yaw, v) => { keys(); G.film(null); hide = false; G.enter(G.rides[1]); G.mode = 'van'; Object.assign(C, { x, z, yaw, v, lat: 0, yr: 0, st: 0 }); C.y = W.groundAt(x, z); G.tick(1 / 60, false); G.aimCam(yaw); };
+const foot = (x, z, yaw) => { keys(); G.film(null); G.mode = 'foot'; Object.assign(P, { x, z, yaw, v: 0 }); P.y = W.groundAt(x, z); G.look(yaw, .06); hide = false; };
+const away = () => { foot(-200, -150, 0); hide = true; };
+const steer = (x, z, gas = true) => { const d = D(C.yaw, Math.atan2(x - C.x, z - C.z)); keys(...(gas ? ['KeyW'] : []), ...(d > .035 ? ['KeyA'] : d < -.035 ? ['KeyD'] : [])); };
+const clear = (dir, z, a, b) => { for (const t of G.traffic) if (t.dir === dir && t.car.position.x > a && t.car.position.x < b && Math.abs(t.car.position.z - z) < 2.6) t.x += dir * 260; };
+const alone = (x, z, r) => { for (const n of G.npcs) { const p = n.h.root.position; if (Math.hypot(p.x - x, p.z - z) < r) { n.x += 80; p.x += 80; if (n.hx !== undefined) n.hx += 80; } } };
+const S = [
+  { n: 'strip', d: 2.6, pre: 1, go() { day(EV); start(1228, 121.9, 1.571, 16); for (const t of G.traffic) { const q = t.car.position; if (q.x > 1180 && q.x < 1300 && Math.abs(q.z - 120.4) < 3.6) { t.x += t.dir * 300; } } clear(1, 121.8, 1290, 1400); }, sim() { steer(C.x + 16, 121.8); }, f: u => aim(...rel(lerp(-5.9, -4.9, u), lerp(2.7, 1.1, ease(u)), lerp(.7, 1.0, u)), ...rel(3.5, -.3, .95), 54) },
+  { n: 'side', d: 1.4, pre: .5, go() { day(EV); start(1140, 121.8, 1.571, 27); clear(1, 121.8, 1080, 1460); clear(1, 125.2, 1080, 1460); clear(-1, 118, 1100, 1460); }, sim() { steer(C.x + 16, 121.8); }, f: u => aim(...rel(lerp(5.4, 3.4, u), 3.1, .62), ...rel(.3, 0, .62), 40) },
+  { n: 'cafe', d: 2.6, sp: .5, pre: .1, go() { day(EV); start(1203, 106.5, 1.571, 23); for (const n of G.npcs) { const p = n.h.root.position; if (p.x > 1190 && p.x < 1275 && p.z > 100 && p.z < 113.5) { n.x = n.hx -= 160; p.x -= 160; } } }, sim() { steer(C.x + 14, 106.6); }, f: u => aim(...rel(lerp(-5.4, -4.4, u), lerp(2.5, 3.1, u), lerp(1.0, 1.25, u)), ...rel(3.2, -.5, .75), 52) },
+  { n: 'sand', d: 2.6, sp: .85, pre: .35, go() { day(EV); start(1078, 270, 1.571, 26); }, sim(dt, u) { steer(C.x + 18, 270 + 14 * ss(.35, 1, u)); } },
+  { n: 'slide', d: 2.6, sp: .5, pre: .75, go() { day(EV); start(1016, 322, 1.571, 25); alone(1050, 318, 34); }, sim(dt, u, t) { keys(...(t < -.45 ? ['KeyW'] : t < 0 ? ['KeyA', 'Space'] : u < .7 ? ['KeyW', 'KeyA'] : ['KeyW', 'KeyD'])); }, f(u) { const a = C.yaw + lerp(.6, 1.15, u); aim(C.x + Math.sin(a) * 6.4, C.y + lerp(.55, .8, u), C.z + Math.cos(a) * 6.4, C.x, C.y + .62, C.z, 42); } },
+  { n: 'sea', d: 2.6, sp: .7, pre: .3, go() { day(EV); start(1072, 349, 1.45, 28); }, sim() { steer(C.x + 18, 351); } },
+  { n: 'run', d: 1.4, pre: .8, go() { day(EV); foot(1012, 306, 1.62); }, sim() { G.look(1.62, .06); keys('KeyW', 'ShiftLeft'); }, f: u => aim(P.x + lerp(3.6, 3.1, u), P.y + 1.25, P.z + 1.7, P.x, P.y + 1.12, P.z, 42) },
+  { n: 'net', d: 1.4, sp: .5, pre: .3, go() { day(EV); away(); }, f: u => { const [x, z] = W.SPOTS.net; aim(x - 7.4 + u * .6, 1.0, z + 5.4, x - 1.2, 1.9, z - .4, 42); } },
+  { n: 'drone', d: 2.6, go() { day(EV); away(); }, f: u => { const e = ease(u); aim(lerp(958, 1030, u), lerp(8, 19, e), lerp(326, 338, e), lerp(1100, 1190, u), lerp(4, 6, e), lerp(290, 268, e), 48); } },
+  { n: 'dusk', d: 2.6, pre: 1, go() { day(.9); start(1370, 118.2, -1.571, 20); clear(-1, 118.2, 1200, 1390); }, sim() { steer(C.x - 16, 118.2); } },
+  { n: 'night', d: 1.4, pre: .5, go() { day(2); start(1050, 121.8, 1.571, 24); clear(1, 121.8, 1030, 1160); clear(-1, 118, 1030, 1200); }, sim() { steer(C.x + 16, 121.8); }, f: u => aim(...rel(lerp(6.2, 4.6, u), lerp(2.6, 3.0, u), lerp(.62, .8, u)), ...rel(.2, -.2, .66), 42) },
+  { n: 'club', d: 3.3, beat: 60, sp: .6, go() { day(1.28); foot(1212, 246.6, .12); P.y = .42; G.mode = 'dance'; G.me.root.rotation.set(0, .12, 0); for (const n of G.npcs) if (n.act === 'dance' && n.z > 246 && Math.abs(n.x - 1212) < 3) n.h.root.position.x = n.x = n.x + (n.x > 1212 ? 3.4 : -3.4); }, f: u => { const a = lerp(.75, .1, u); G.me.root.position.set(1212, .42, 246.6); aim(1212 + Math.sin(a) * 2.9, 1.75, 246.6 + Math.cos(a) * 2.9, 1212, 1.72, 246, 51); } },
+  { n: 'old', d: 2.4, pre: 1, go() { keys(); G.film(null); hide = false; G.oldRoad(); day(.74); G.mode = 'van'; Object.assign(C, { x: 300, z: W.roadZ(300) - 2.7 * Math.hypot(1, W.roadSlope(300)), v: 15, lat: 0, yr: 0, st: 0 }); C.yaw = Math.atan2(-9, W.roadZ(291) - W.roadZ(300)); C.y = W.groundAt(C.x, C.z); for (const t of G.traffic) if (t.dir < 0 && t.x < 330 && t.x > 170) t.x -= 260; G.tick(1 / 60, false); G.aimCam(C.yaw); }, sim() { const x = C.x - 11; steer(x, W.roadZ(x) - 2.7 * Math.hypot(1, W.roadSlope(x)), C.v < 19); } },
+  { n: 'sit', d: 1.4, go() { G.film(null); G.checkpoint(10); day(1); G.items.shirt.got = true; G.mode = 'sit'; hide = false; }, f: u => { const [x, z] = W.SPOTS.chair; aim(x + lerp(1.9, 1.5, u), lerp(1.35, 1.28, u), z - lerp(3.6, 3.3, u), x - 1.1, 1.05, z + 4, 42); } },
+  { n: 'walk', d: 1.4, pre: 1.6, go() { day(EV); G.pace = 1.55; foot(1131, 131.7, -1.571); alone(1129, 131.7, 9); }, sim() { G.look(-1.571, .06); keys('KeyW'); }, f: u => aim(P.x - lerp(2.7, 2.3, u), P.y + 1.42, P.z + lerp(1.15, .75, u), P.x, P.y + 1.36, P.z - .12, 38) },
+  { n: 'dance', d: 2.6, beat: 32, pre: 1, go() { day(EV); away(); }, f: u => { const a = lerp(.35, -.15, u); aim(1212 + a * 3, 1.62, 233.5, 1212.6, 1.5, 246, 36); } }
+];
+const apply = () => { if (look) { cam.position.set(look[0], look[1], look[2]); cam.lookAt(look[3], look[4], look[5]); if (roll) cam.rotateZ(roll); cam.fov = look[6]; cam.updateProjectionMatrix(); } G.me.root.visible = hide ? false : G.mode !== 'van'; };
+function step(s, u, t, dt, draw) { window.__beat = (s.beat ?? 16) + t * 97.01 / 60; const e = dt * (s.sp || 1); s.sim?.(e, u, t); if (s.f) { s.f(u); G.film(() => { s.f(u); apply(); }, { x: look[3], y: 0, z: look[5] }, look[1] > 18 ? 230 : 34); } else G.film(null); G.tick(e, draw); }
+const prep = s => { s.go(); const n = Math.round((s.pre || .25) * 60); for (let i = 0; i < n; i++) step(s, 0, (i - n) / 60, 1 / 60 / (s.sp || 1), i > n - 3); };
+const frame = (s, i, n) => { const T = i / FPS; G.SHUT.v = .5 / FPS / SUB * (s.sp || 1) + .0026; cx.globalAlpha = 1; for (let j = 0; j < SUB; j++) { step(s, Math.min(1, (i + j * .5 / SUB) / (n - 1)), T + j * .5 / SUB / FPS, .5 / FPS / SUB, true); cx.globalAlpha = 1 / (j + 1); cx.drawImage(G.renderer.domElement, 0, 0, 1920, 1080); } cx.globalAlpha = 1; for (let j = 0; j < 2; j++) step(s, Math.min(1, (i + .5 + j * .25) / (n - 1)), T + (.5 + j * .25) / FPS, .25 / FPS, false); };
+const post = async (c, n) => { const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .96)); await fetch('http://localhost:8124/' + n, { method: 'POST', body: b }); };
+window.shots3 = S.map(s => s.n);
+window.film3 = async k => { const s = S[k], n = Math.round(s.d * FPS), T = performance.now(); prep(s); for (let i = 0; i < n; i++) { frame(s, i, n); await post(OUT, `h-${s.n}-${String(i + 1).padStart(4, '0')}.jpg`); } return [s.n, n, Math.round((performance.now() - T) / n) + ' ms a frame']; };
+window.sheet3 = async (list, name) => { const Z = document.createElement('canvas'); Z.width = 1920; Z.height = 360 * list.length; const z = Z.getContext('2d'); let r = 0; for (const k of list) { const s = S[k], n = Math.round(s.d * FPS), at = [1, n >> 1, n - 2]; prep(s); for (let i = 0; i < n; i++) { const w = at.indexOf(i); if (w >= 0) { frame(s, i, n); z.drawImage(OUT, w * 640, r * 360, 640, 360); } else for (let j = 0; j < 3; j++) step(s, (i + j / 3) / (n - 1), (i + j / 3) / FPS, 1 / FPS / 3, false); } r++; } await post(Z, name + '.jpg'); return 1; };

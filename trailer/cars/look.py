@@ -1,0 +1,21 @@
+# blender -b --factory-startup -P look.py -- <npz> <hdr> <out.png> <colour hex> [views]
+import bpy, sys, numpy as np, math; from mathutils import Vector
+a = sys.argv[sys.argv.index('--') + 1:]; D = np.load(a[0]); bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene; col = tuple((int(a[3][i:i + 2], 16) / 255) ** 2.2 for i in (0, 2, 4))
+def mat(n, c, r, m=0, coat=0, em=0, tr=0, al=1):
+    M = bpy.data.materials.new(n); M.use_nodes = True; p = M.node_tree.nodes['Principled BSDF'].inputs; p['Base Color'].default_value = (*c, 1); p['Roughness'].default_value = r; p['Metallic'].default_value = m; p['Coat Weight'].default_value = coat; p['Coat Roughness'].default_value = .02; p['Alpha'].default_value = al
+    if em: p['Emission Color'].default_value = (*c, 1); p['Emission Strength'].default_value = em
+    return M
+g = lambda v: (v, v, v); MT = dict(paint=mat('p', col, .32, .75, 1), trim=mat('t', g(.012), .42), frame=mat('fr', g(.008), .12, 0, 1), frit=mat('fi', g(.006), .08, 0, 1), glass=mat('g', g(.02), .03, 0, 1, al=.55), screen=mat('s', g(.02), .03, 0, 1, al=.45), clear=mat('c', g(.9), .02, 0, 1, al=.10), gap=mat('ga', g(.002), .9), mesh=mat('me', g(.004), .7), dark=mat('d', g(.012), .7), seat=mat('se', g(.02), .6), chrome=mat('ch', g(.7), .12, 1), chrome2=mat('c2', g(.25), .2, 1), bucket=mat('bu', g(.05), .3, .6), lit=mat('li', g(.95), .1, 0, 0, 3), drl=mat('dr', g(.95), .1, 0, 0, 5), tail=mat('ta', (.30, .004, .004), .06, 0, 1), tailE=mat('te', (1, .02, .01), .1, 0, 0, 4), amber=mat('am', (.7, .2, .01), .1, 0, 1), plate=mat('pl', g(.75), .4), mirror=mat('mi', g(.9), .01, 1), white=mat('wh', g(.7), .1, 0, 1), w_rim=mat('wr', g(.10), .25, .9, .3), w_barrel=mat('wb', g(.05), .4, .8), w_tyre=mat('wt', g(.012), .75), w_cap=mat('wc', g(.02), .2, 0, 1), w_disc=mat('wd', g(.35), .3, 1), w_caliper=mat('wl', (.55, .02, .01), .3, 0, 1))
+def ob(n, t=(0, 0, 0), flip=1):
+    v, nn, f = D[n + '.v'].copy(), D[n + '.n'].copy(), D[n + '.f']; v[:, 0] *= flip; nn[:, 0] *= flip; f = f if flip > 0 else f[:, ::-1]; v = v + np.array(t); me = bpy.data.meshes.new(n); me.from_pydata(np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1).tolist(), [], f.tolist()); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); me.normals_split_custom_set_from_vertices(np.stack([nn[:, 0], -nn[:, 2], nn[:, 1]], 1).tolist()); o = bpy.data.objects.new(n, me); me.materials.append(MT.get(n, MT['trim'])); S.collection.objects.link(o)
+for n in sorted({k[:-2] for k in D.files if k.endswith('.v')}):
+    if n.startswith('w_'):
+        for z, y, x, f in D['wheels']: ob(n, (x, y, z)); ob(n, (-x, y, z), -1)
+    else: ob(n)
+bpy.ops.mesh.primitive_plane_add(size=80); fl = bpy.context.object; fl.data.materials.append(mat('floor', g(.09), .75))
+W = bpy.data.worlds.new('w'); S.world = W; W.use_nodes = True; N = W.node_tree; e = N.nodes.new('ShaderNodeTexEnvironment'); e.image = bpy.data.images.load(a[1]); N.links.new(e.outputs[0], N.nodes['Background'].inputs[0]); N.nodes['Background'].inputs[1].default_value = .9
+S.render.engine = 'CYCLES'; pr = bpy.context.preferences.addons['cycles'].preferences; pr.compute_device_type = 'OPTIX'; pr.get_devices(); [setattr(d, 'use', d.type == 'OPTIX') for d in pr.devices]; S.cycles.device = 'GPU'; S.cycles.samples = 40; S.cycles.use_denoising = True; S.render.resolution_x, S.render.resolution_y = 960, 540; S.render.use_persistent_data = True; S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'; S.view_settings.exposure = .4
+c = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', c); S.collection.objects.link(co); S.camera = co
+V = dict(rear=((0, -6.6, 2.0), (0, 0, .72), 48), rq=((3.4, -5.0, 1.35), (0, -.1, .62), 50), side=((8.5, 0, .95), (0, 0, .62), 62), fq=((3.3, 5.0, 1.15), (0, .1, .58), 50), front=((0, 7, 1.1), (0, 0, .62), 60), det=((1.9, -3.9, 1.1), (.55, -1.9, .7), 60), top=((2.2, 3.6, 3.4), (0, 0, .6), 50))
+for n in (a[4].split(',') if len(a) > 4 else ['rear', 'rq', 'side', 'fq']):
+    p, t, l = V[n]; p, t = [Vector((q[0], -q[1], q[2])) for q in (p, t)]; co.location = p; co.rotation_euler = (t - p).to_track_quat('-Z', 'Y').to_euler(); c.lens = l; S.render.filepath = a[2].replace('%', n); bpy.ops.render.render(write_still=True)

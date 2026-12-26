@@ -1,6 +1,9 @@
 * text=auto eol=lf
+*.cmd text eol=crlf
 *.jpg binary
 *.webp binary
+*.bin binary
+*.mp3 binary
 *.mp4 binary
-js/car-data.js -diff
-js/people-data.js -diff
+js/*-data.js -diff
+lib/rapier.mjs -diff

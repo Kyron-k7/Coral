@@ -9,7 +9,7 @@ export const pick = a => a[Math.floor(rnd() * a.length)];
 export const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const ss = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
-export const uT = { value: 0 };
+export const uT = { value: 0 }, uB = { value: 0 }; // seconds, and beats of the song that is playing
 
 const P = new Uint8Array(65536);
 for (let i = 0; i < 65536; i++) P[i] = Math.floor(rnd() * 256);
@@ -31,8 +31,9 @@ export function fbm(u, v, f = 4, o = 5) {
 
 // ---- photo-scanned surfaces and skies (Poly Haven, CC0); anything that fails to load falls back to the drawn version
 export const photo = {};
+export const loadTex = async (url, tries = 4) => { for (let i = 1; ; i++) try { return await new THREE.TextureLoader().loadAsync(i > 1 ? url + '?r=' + i : url); } catch (e) { if (i >= tries) throw Error('Could not load ' + url); await new Promise(r => setTimeout(r, 400 * i)); } }; // a dropped request gets another go
 export async function loadPhotos(aniso) {
-  const L = new THREE.TextureLoader(), get = async (n, f) => f(await L.loadAsync(`tex/${n}.jpg`)), rep = (t, s) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / s, 1 / s); t.anisotropy = aniso; return t; };
+  const get = async (n, f) => f(await loadTex(`tex/${n}.jpg`)), rep = (t, s) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / s, 1 / s); t.anisotropy = aniso; return t; };
   const all = Promise.allSettled([...Object.entries({ asphalt: 5, sand: 4, grass: 4, concrete: 3, deck: 2.4, plaster: 3 }).map(async ([n, s]) => {
     const [map, normalMap, roughnessMap] = await Promise.all([get(n, t => { t.colorSpace = THREE.SRGBColorSpace; return rep(t, s); }), get(n + '-n', t => rep(t, s)), get(n + '-r', t => rep(t, s))]); photo[n] = { map, normalMap, roughnessMap };
   }), Promise.all(['day', 'dusk', 'night'].map(n => get('sky-' + n, t => { t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; }))).then(s => { photo.sky = s; })]);
@@ -68,6 +69,7 @@ export function canvasTex(w, h, draw, rep) {
   if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / rep[0], 1 / rep[1]); }
   return t;
 }
+THREE.ShaderChunk.opaque_fragment += '\ngl_FragColor.rgb = min( max( gl_FragColor.rgb, vec3( 0. ) ), vec3( 12. ) );'; // a sun glint on flat glass must not run past what the picture can hold
 export const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, ...o });
 
 // ---- wind for instanced foliage

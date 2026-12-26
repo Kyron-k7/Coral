@@ -7,7 +7,7 @@ These scripts made the files in `js/*-data.js`, `tex/`, `people/` and `trailer/`
 | `fbx.mjs`, `bake.mjs` | `people-data.js` from Microsoft Rocketbox models |
 | `car.mjs` | `car-data.js` from the Khronos Car Concept model |
 | `sky.mjs`, `tex.py` | `tex/` from Poly Haven downloads |
-| `rockwav.mjs` | WAV files of the radio tracks: copy `../js/rock.js` to `rock.mjs`, then `node rockwav.mjs "$PWD/rock.mjs" out.wav 0` |
+| `rockwav.mjs` | WAV files of the radio tracks: copy `rock.js` (the old synthesised rock tracks) to `rock.mjs`, then `node rockwav.mjs "$PWD/rock.mjs" out.wav 0` |
 | `cdp.mjs` | Runs a script in headless Chrome on Windows, on the fast graphics card |
 | `recv.py`, `mix.py`, `enc.sh` | Trailer: receives frames from `test/trailer.js`, masters the sound, encodes with ffmpeg |
 

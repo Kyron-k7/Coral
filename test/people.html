@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf8"><base href="/"><style>body{margin:0;background:#777}canvas{display:block}</style><button id="play" style="display:none"></button>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three'; import { loadPeople, makePlayer, makeNPC } from '/js/actors.js';
+await loadPeople(); const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); document.body.append(R.domElement); R.setSize(innerWidth, innerHeight); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.AgXToneMapping; R.toneMappingExposure = 1.2;
+const S = new THREE.Scene(); S.background = new THREE.Color(0x9aa4ad); S.add(new THREE.HemisphereLight(0xdfe8f5, 0x8a7f70, 2)); const L = new THREE.DirectionalLight(0xfff0dd, 3); L.position.set(4, 8, 5); L.castShadow = true; L.shadow.mapSize.set(2048, 2048); Object.assign(L.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9 }); S.add(L);
+const F = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x8b8b88 })); F.receiveShadow = true; S.add(F); const G = new THREE.GridHelper(60, 120, 0x555555, 0x777777); G.position.y = .001; S.add(G);
+const C = new THREE.PerspectiveCamera(24, innerWidth / innerHeight, 1, 100), V = () => new THREE.Vector3();
+const mk = k => { const h = k < 0 ? makePlayer() : makeNPC(k); if (k < 0) h.wear?.(true); h.root.traverse(o => { o.frustumCulled = false; }); return h; };
+window.T = { THREE, S, C, R, mk, V,
+  // eight phases of one stride side by side
+  strip(k, v, act, view = 'side') { const hs = []; for (let i = 0; i < 8; i++) { const h = mk(k); h.sty = { ...h.sty }; if (i) h.sty = hs[0].sty; h.id = 0; S.add(h.root); hs.push(h); h.ph = 0; h.L || h.setup(); let t = 0;
+      if (act) act(h, i); else { for (let q = 0; q < 200; q++) { h.root.rotation.y = 0; h.walk(1 / 60, v); } h.ph = i / 8; h.walk(1e-6, v); }
+      if (view === 'side') { h.root.rotation.y = Math.PI / 2; h.root.position.set((i - 3.5) * 1.22, 0, 0); } else h.root.position.set((i - 3.5) * 1.1, 0, 0); }
+    C.position.set(0, 1.2, 26); C.lookAt(0, .98, 0); C.fov = window.innerHeight > 700 ? 5.2 : 4.8; C.updateProjectionMatrix(); R.render(S, C); hs.forEach(h => S.remove(h.root)); },
+  // how far a planted sole slides, and how high or low it is
+  slide(k, v) { const h = mk(k); S.add(h.root); let z = 0; for (let q = 0; q < 240; q++) h.walk(1 / 60, v); const O = {}; let slip = 0, n = 0, lo = 9, hi = -9, jerk = 0, pk; const W = [];
+    for (let q = 0; q < 240; q++) { h.walk(1 / 120, v); z += v / 120; h.root.position.z = z; h.root.updateMatrixWorld(true); let low = 9; for (const s of ['L', 'R']) { const f = h.b['foot' + s], l = h.L[s]; const b = f.localToWorld(h.ball.clone()), c = f.localToWorld(h.heel.clone()); const y = Math.min(b.y, c.y); low = Math.min(low, y); const P = b.y < c.y ? b : c, id = b.y < c.y ? 'b' : 'c', o = O[s]; if (o && o.id === id && y < .008 && o.y < .008) { slip += Math.abs(P.z - o.z); n++; } O[s] = { id, z: P.z, y }; }
+      lo = Math.min(lo, low); hi = Math.max(hi, low); } S.remove(h.root); return { v, slideCmPerSec: +(slip / n * 120 * 100).toFixed(1), planted: +(n / 480).toFixed(2), lowest: +(lo * 100).toFixed(1), highestLow: +(hi * 100).toFixed(1) }; } };
+window.__game = { gpu: 'test', QUAL: '' };
+</script>
