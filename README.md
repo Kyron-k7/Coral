@@ -15,7 +15,7 @@ Videos: [city drive](trailer/coral-city-drive.mp4), [trailer](trailer/coral-trai
 You need Python 3.8 or newer, a current Chrome or Edge, and an internet connection (three.js and the fonts load from the web). There is nothing to build or install.
 
 ```bash
-git clone <repository URL> coral
+git clone https://github.com/Kyron-k7/Coral.git coral
 cd coral
 ./run.sh
 ```
