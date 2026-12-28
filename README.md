@@ -12,21 +12,48 @@ Videos: [city drive](trailer/coral-city-drive.mp4), [trailer](trailer/coral-trai
 
 ## Run it
 
+You need Python 3.8 or newer, a current Chrome or Edge, and an internet connection (three.js and the fonts load from the web). There is nothing to build.
+
 **Using an AI agent?** Give it the link to this repository and say "run this". [AGENTS.md](AGENTS.md) tells it what to do.
 
-You need Python 3.8 or newer, a current Chrome or Edge, and an internet connection (three.js and the fonts load from the web). There is nothing to build or install.
+### Windows
 
-```bash
+1. Install Python from [python.org](https://www.python.org/downloads/). If the installer offers **Add Python to PATH**, turn it on.
+2. On this page, click **Code**, then **Download ZIP**. Right-click the downloaded file and choose **Extract All**.
+3. Open the extracted folder and double-click `Play Coral.cmd`. Windows may ask before it runs a downloaded file.
+4. Press **Play** when the button appears.
+
+If you use git, this does the same in a terminal:
+
+```powershell
 git clone https://github.com/Kyron-k7/Coral.git coral
 cd coral
-./run.sh
+python play.py
 ```
 
-On Windows without WSL, double-click `Play Coral.cmd` instead. On WSL, `./run.sh` opens the game in your Windows browser, so it uses the Windows graphics card.
+### Linux
 
-The game opens in its own window. Close the window to stop it. To only serve it and open the address yourself, in any current browser: `./run.sh --serve 8123`.
+1. Install git and Python if you do not have them. On Ubuntu or Debian: `sudo apt install git python3`.
+2. Install Chrome, Chromium or Edge. Without one of these, the game opens in your default browser.
+3. Get the game and start it:
 
-Opening `index.html` directly does not work, because browsers block modules on `file://` pages.
+   ```bash
+   git clone https://github.com/Kyron-k7/Coral.git coral
+   cd coral
+   ./run.sh
+   ```
+
+4. Press **Play** when the button appears.
+
+The same commands work on WSL, where the game opens in your Windows browser and uses the Windows graphics card. On macOS they open the game in your default browser.
+
+### Good to know
+
+- The first start can take about a minute.
+- The game usually opens in its own window. Close that window to stop it. If it opened in your normal browser instead, press Ctrl+C in the terminal.
+- To only serve the game and open the address yourself, use `./run.sh --serve 8123`, or `python play.py --serve 8123` on Windows.
+- Opening `index.html` directly does not work, because browsers block modules on `file://` pages.
+- If it is slow, choose **Fast** on the start screen.
 
 ## Controls
 
@@ -47,7 +74,7 @@ Opening `index.html` directly does not work, because browsers block modules on `
 
 ## Graphics
 
-Pick the quality on the start screen, or start with `CORAL=fast ./run.sh`, `CORAL=high ./run.sh` or `CORAL=ultra ./run.sh`.
+Pick the quality on the start screen, or, on Linux, macOS and WSL, start with `CORAL=fast ./run.sh`, `CORAL=high ./run.sh` or `CORAL=ultra ./run.sh`.
 
 | Setting | For |
 | --- | --- |
